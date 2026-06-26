@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>公安部户籍查询系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"KaiTi","楷体",SimSun,serif}
+html,body{width:100%;min-height:100vh;background:#12141a;padding:16px;color:#e8e8e8;transition:all 0.3s ease}
+/* 滚动条深色美化 */
+::-webkit-scrollbar {width:6px;height:6px}
+::-webkit-scrollbar-track {background:#1e2129}
+::-webkit-scrollbar-thumb {background:#444a58;border-radius:3px}
+.wrap{width:100%;height:calc(100vh - 32px);background:#1a1d26;border-radius:12px;box-shadow:0 2px 15px #0a0b0e;padding:24px;overflow:auto}
+h2{text-align:center;color:#f0f0f0;margin-bottom:16px;font-weight:normal;letter-spacing:1px}
+.tips{font-size:13px;color:#a8b0c2;margin-bottom:12px;line-height:1.5}
+#pasteInput{width:100%;height:120px;padding:10px;border:1px solid #333947;border-radius:6px;font-size:14px;background:#232733;color:#eee;transition:0.2s}
+#pasteInput:focus{border-color:#1677ff;box-shadow:0 0 0 2px rgba(22,119,255,0.25);outline:none}
+.paste-box{margin-bottom:18px}
+.item{display:flex;align-items:center;margin:10px 0}
+label{width:120px;font-size:14px;color:#c5cde0}
+.item>input{flex:1;padding:8px 10px;border:1px solid #333947;border-radius:5px;font-size:14px;background:#232733;color:#fff;transition:0.2s}
+.item>input:focus{border-color:#1677ff;box-shadow:0 0 0 2px rgba(22,119,255,0.25);outline:none}
+.btn-group,.search-area{margin:18px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+button{padding:9px 18px;border:none;border-radius:5px;font-size:14px;cursor:pointer;color:#fff;transition:all 0.25s ease;transform:translateY(0)}
+button:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.4)}
+button:active{transform:translateY(0)}
+.btn-green{background:#27ae60}
+.btn-blue{background:#1677ff}
+.btn-gray{background:#505866}
+.btn-orange{background:#ff7d00}
+#searchVal{padding:8px 10px;width:360px;border:1px solid #333947;border-radius:5px;font-size:14px;background:#232733;color:#eee;transition:0.2s}
+#searchVal:focus{border-color:#1677ff;box-shadow:0 0 0 2px rgba(22,119,255,0.25);outline:none}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{border:1px solid #333947;padding:9px;font-size:14px;text-align:center;color:#e0e6f0;transition:background 0.2s}
+th{background:#232733}
+tbody tr{transition:all 0.3s ease;opacity:1}
+tbody tr:hover{background:#282d3a}
+tr.fade-out{opacity:0;transform:scale(0.96)}
+.del{background:#f53f3f;padding:5px 9px;border-radius:4px;color:#fff;border:0;cursor:pointer;font-size:13px;transition:0.2s}
+.del:hover{background:#ff5c5c}
+
+/* 登录弹窗遮罩 纯黑不透明 */
+.mask{
+    position:fixed;top:0;left:0;width:100%;height:100%;background:#000000;
+    display:flex;align-items:center;justify-content:center;z-index:999;
+}
+.pop-box{
+    width:360px;background:#000000;border:1px solid #333947;border-radius:10px;padding:24px;box-shadow:0 0 30px #000;
+}
+.pop-box h3{text-align:center;margin-bottom:20px;color:#fff;font-weight:normal}
+.pop-item{margin:14px 0;display:flex;align-items:center}
+.pop-item label{width:90px;color:#c5cde0}
+.pop-item input{
+    flex:1;padding:9px;border:1px solid #333947;border-radius:5px;
+    background:#232733;color:#fff;outline:none;
+}
+.pop-btn-box{display:flex;gap:10px;margin-top:22px;justify-content:center}
+.top-bar{display:flex;justify-content:flex-end;margin-bottom:10px}
+</style>
+</head>
+<body>
+<!-- 登录弹窗 -->
+<div class="mask" id="loginMask">
+    <div class="pop-box">
+        <h3>公安部系统登录</h3>
+        <div class="pop-item">
+            <label>用户名：</label>
+            <input id="loginUser" placeholder="输入用户名">
+        </div>
+        <div class="pop-item">
+            <label>密码：</label>
+            <input id="loginPwd" type="password" placeholder="输入密码">
+        </div>
+        <div class="pop-btn-box">
+            <button class="btn-blue" onclick="loginCheck()">登录</button>
+        </div>
+    </div>
+</div>
+
+<!-- 修改账号密码弹窗 -->
+<div class="mask" id="editMask" style="display:none;">
+    <div class="pop-box">
+        <h3>修改登录账号密码</h3>
+        <div class="pop-item">
+            <label>新用户名：</label>
+            <input id="newUser" placeholder="填写新用户名">
+        </div>
+        <div class="pop-item">
+            <label>新密码：</label>
+            <input id="newPwd" type="password" placeholder="填写新密码">
+        </div>
+        <div class="pop-item">
+            <label>确认密码：</label>
+            <input id="confirmPwd" type="password" placeholder="再次输入密码">
+        </div>
+        <div class="pop-btn-box">
+            <button class="btn-green" onclick="saveAccount()">保存修改</button>
+            <button class="btn-gray" onclick="closeEditMask()">取消</button>
+        </div>
+    </div>
+</div>
+
+<div class="wrap">
+    <div class="top-bar">
+        <button class="btn-orange" onclick="openEditMask()">修改账号密码</button>
+    </div>
+    <h2>公安部户籍查询系统</h2>
+    <div class="tips">姓名 民族 身份证 住址 父亲姓名 父亲电话 母亲姓名 母亲电话</div>
+    
+    <div class="paste-box">
+        <textarea id="pasteInput"></textarea>
+        <div style="margin-top:8px;display:flex;gap:10px;">
+            <button class="btn-green" onclick="batchPaste()">剪贴板一键读取</button>
+            <button class="btn-blue" onclick="document.getElementById('fileInput').click()">TXT 文件导入</button>
+            <input type="file" id="fileInput" accept=".txt" style="display:none;">
+        </div>
+    </div>
+
+    <div class="item">
+        <label>姓名：</label>
+        <input id="name">
+    </div>
+    <div class="item">
+        <label>民族：</label>
+        <input id="nation">
+    </div>
+    <div class="item">
+        <label>身份证号：</label>
+        <input id="idcard">
+    </div>
+    <div class="item">
+        <label>家庭住址：</label>
+        <input id="addr">
+    </div>
+    <div class="item">
+        <label>父亲姓名：</label>
+        <input id="fname">
+    </div>
+    <div class="item">
+        <label>父亲电话：</label>
+        <input id="fphone">
+    </div>
+    <div class="item">
+        <label>母亲姓名：</label>
+        <input id="mname">
+    </div>
+    <div class="item">
+        <label>母亲电话：</label>
+        <input id="mphone">
+    </div>
+
+    <div class="btn-group">
+        <button class="btn-blue" onclick="saveInfo()">单条保存</button>
+        <button class="btn-blue" onclick="autoBatchSave()">全部批量保存</button>
+        <button class="btn-gray" onclick="clearAllInput()">清空所有输入</button>
+    </div>
+
+    <div class="search-area">
+        <input id="searchVal" placeholder="姓名/身份证/父母手机号均可查询" onkeydown="enterSearch(event)">
+        <button class="btn-blue" onclick="searchInfo()">查询</button>
+        <button class="btn-gray" onclick="resetShow()">恢复全部数据</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>姓名</th>
+                <th>民族</th>
+                <th>身份证号码</th>
+                <th>家庭住址</th>
+                <th>父母信息+电话</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<script>
+// 本地存储Key
+const STORE_KEY = "userFamilyData";
+const ACCOUNT_KEY = "loginAccount";
+
+// 初始化账号，首次打开默认 admin / admin
+function initAccount(){
+    let acc = localStorage.getItem(ACCOUNT_KEY);
+    if(!acc){
+        localStorage.setItem(ACCOUNT_KEY, JSON.stringify({user:"admin",pwd:"admin"}));
+    }
+}
+initAccount();
+
+// 获取存储账号
+function getAccount(){
+    return JSON.parse(localStorage.getItem(ACCOUNT_KEY));
+}
+
+// 登录校验
+function loginCheck(){
+    const inputUser = document.getElementById("loginUser").value.trim();
+    const inputPwd = document.getElementById("loginPwd").value.trim();
+    const realAcc = getAccount();
+    if(inputUser === realAcc.user && inputPwd === realAcc.pwd){
+        document.getElementById("loginMask").style.display = "none";
+        localStorage.setItem("isLogin","1");
+        renderTable(getDataList());
+    }else{
+        alert("用户名或密码错误");
+    }
+}
+
+// 打开修改账号弹窗
+function openEditMask(){
+    // 校验是否登录
+    if(localStorage.getItem("isLogin") !== "1"){
+        alert("请先登录系统");
+        return;
+    }
+    document.getElementById("editMask").style.display = "flex";
+    // 清空输入框
+    document.getElementById("newUser").value = "";
+    document.getElementById("newPwd").value = "";
+    document.getElementById("confirmPwd").value = "";
+}
+
+// 关闭改密弹窗
+function closeEditMask(){
+    document.getElementById("editMask").style.display = "none";
+}
+
+// 保存新账号密码
+function saveAccount(){
+    const newUser = document.getElementById("newUser").value.trim();
+    const newPwd = document.getElementById("newPwd").value.trim();
+    const confirmPwd = document.getElementById("confirmPwd").value.trim();
+    if(!newUser || !newPwd){
+        alert("用户名和密码不能为空");
+        return;
+    }
+    if(newPwd !== confirmPwd){
+        alert("两次输入密码不一致");
+        return;
+    }
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({user:newUser,pwd:newPwd}));
+    alert("账号修改成功，请重新登录");
+    closeEditMask();
+    // 退出登录，回到登录窗口
+    localStorage.removeItem("isLogin");
+    document.getElementById("loginMask").style.display = "flex";
+}
+
+// 数据相关原有函数
+function getDataList(){
+    let d = localStorage.getItem(STORE_KEY);
+    return d?JSON.parse(d):[];
+}
+
+//回车查询
+function enterSearch(e){
+    if(e.key === "Enter") searchInfo();
+}
+
+//剪贴板读取
+async function batchPaste(){
+    try{
+        let txt = await navigator.clipboard.readText();
+        document.getElementById("pasteInput").value = txt.trim();
+    }catch{
+        alert("读取剪贴板失败，手动粘贴");
+    }
+}
+
+// TXT 文件导入
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        document.getElementById('pasteInput').value = evt.target.result;
+    };
+    reader.readAsText(file, 'UTF-8');
+});
+
+//空格拆分批量数据
+function splitAllData(){
+    let s = document.getElementById("pasteInput").value.trim();
+    let arr = s.split(/\s+/);
+    let list = [];
+    for(let i=0;i<arr.length;i+=8){
+        list.push({
+            name:arr[i]||"",nation:arr[i+1]||"",idcard:arr[i+2]||"",addr:arr[i+3]||"",
+            fname:arr[i+4]||"",fphone:arr[i+5]||"",mname:arr[i+6]||"",mphone:arr[i+7]||""
+        })
+    }
+    return list;
+}
+
+//批量入库
+function autoBatchSave(){
+    let arr = splitAllData();
+    if(arr.length<1){alert("无有效数据");return;}
+    let all = getDataList();
+    all = all.concat(arr);
+    localStorage.setItem(STORE_KEY,JSON.stringify(all));
+    alert(`成功${arr.length}条`);
+    document.getElementById("pasteInput").value="";
+    renderTable(all);
+}
+
+//单条保存
+function saveInfo(){
+    const name = document.getElementById('name').value.trim();
+    const nation = document.getElementById('nation').value.trim();
+    const idcard = document.getElementById('idcard').value.trim();
+    const addr = document.getElementById('addr').value.trim();
+    const fname = document.getElementById('fname').value.trim();
+    const fphone = document.getElementById('fphone').value.trim();
+    const mname = document.getElementById('mname').value.trim();
+    const mphone = document.getElementById('mphone').value.trim();
+
+    let obj = {
+        name,nation,idcard,addr,fname,fphone,mname,mphone
+    }
+    if(!obj.name){alert("姓名不能为空");return;}
+    let d=getDataList();
+    d.push(obj);
+    localStorage.setItem(STORE_KEY,JSON.stringify(d));
+    alert("单条保存成功");
+    clearAllInput();
+    renderTable(d);
+}
+
+function clearAllInput(){
+    document.querySelectorAll("input,textarea").forEach(x=>x.value="");
+}
+
+//渲染表格 新增行淡入动画
+function renderTable(data){
+    let tb = tableBody;
+    tb.innerHTML="";
+    data.forEach((item,idx)=>{
+        let tr = document.createElement("tr");
+        tr.style.opacity = "0";
+        tr.style.transform = "translateY(8px)";
+        tr.innerHTML=`
+        <td>${item.name}</td><td>${item.nation}</td><td>${item.idcard}</td><td>${item.addr}</td>
+        <td>父:${item.fname} ${item.fphone}<br>母:${item.mname} ${item.mphone}</td>
+        <td><button class="del" onclick="delData(${idx},this)">删除</button></td>
+        `;
+        tb.appendChild(tr);
+        setTimeout(()=>{
+            tr.style.transition = "all 0.3s ease";
+            tr.style.opacity = "1";
+            tr.style.transform = "translateY(0)";
+        },30)
+    })
+}
+
+//删除带动画淡出
+function delData(i,btn){
+    let tr = btn.closest("tr");
+    tr.classList.add("fade-out");
+    setTimeout(()=>{
+        let d=getDataList();
+        d.splice(i,1);
+        localStorage.setItem(STORE_KEY,JSON.stringify(d));
+        renderTable(d);
+    },300)
+}
+
+//查询
+function searchInfo(){
+    let kw = searchVal.value.trim();
+    if(!kw){renderTable(getDataList());return}
+    let res = getDataList().filter(x=>
+        x.name.includes(kw)||x.idcard.includes(kw)||x.fphone.includes(kw)||x.mphone.includes(kw)
+    );
+    renderTable(res);
+}
+
+function resetShow(){
+    searchVal.value="";
+    renderTable(getDataList());
+}
+
+//页面加载判断登录状态
+window.onload=()=>{
+    if(localStorage.getItem("isLogin") === "1"){
+        document.getElementById("loginMask").style.display = "none";
+        renderTable(getDataList());
+    }else{
+        document.getElementById("loginMask").style.display = "flex";
+    }
+}
+</script>
+</body>
+</html>
